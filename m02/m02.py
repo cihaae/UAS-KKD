@@ -19,6 +19,7 @@ KEY = get_key(KEY_BITS)
 M03_URL = os.environ.get("M03_URL", "http://m03:5000/api/sensor")
 SOCKET_PORT = 6000
 INTERVAL = 2  # detik antar pengiriman
+K_MIN = 0.0   # batas bawah k (soal tidak menyebut batas; dipilih agar suhu tidak negatif)
 
 COMMANDS = {"DEC01": -0.1, "DEC02": -0.2, "INC01": 0.1, "INC02": 0.2}
 
@@ -26,9 +27,18 @@ k = 0.5
 k_lock = threading.Lock()
 
 
+def apply_command(cmd):
+    """Terapkan perintah ke k. Return teks balasan."""
+    global k
+    with k_lock:
+        new_k = round(k + COMMANDS[cmd], 2)
+        clamped = new_k < K_MIN
+        k = max(K_MIN, new_k)
+        return f"OK {cmd}, k={k}" + (f" (dibatasi minimal {K_MIN})" if clamped else "")
+
+
 def handle_client(conn, addr):
     """Satu baris = satu pesan terenkripsi (base64). Balas dengan baris terenkripsi juga."""
-    global k
     print(f"[M02] M01 terhubung dari {addr}", flush=True)
     with conn, conn.makefile("rw", encoding="utf-8", newline="\n") as f:
         for line in f:
@@ -42,12 +52,10 @@ def handle_client(conn, addr):
                 print("[M02] Pesan dari M01 gagal didekripsi", flush=True)
             else:
                 if cmd in COMMANDS:
-                    with k_lock:
-                        k = round(k + COMMANDS[cmd], 2)
-                        reply = f"OK {cmd}, k={k}"
+                    reply = apply_command(cmd)
                 else:
-                    reply = f"ERROR: perintah tidak dikenal ({cmd})"
-                print(f"[M02] cipher={line[:24]}... -> '{cmd}' -> {reply}", flush=True)
+                    reply = f"ERROR: perintah tidak dikenal ({cmd[:20]})"
+                print(f"[M02] cipher={line[:24]}... -> '{cmd[:20]}' -> {reply}", flush=True)
             f.write(encrypt(reply, KEY) + "\n")
             f.flush()
     print("[M02] koneksi M01 ditutup", flush=True)
@@ -71,7 +79,8 @@ def send_loop():
         adc = random.randint(0, 128)
         temp = cur_k * adc + 5
 
-        payload = encrypt(json.dumps({"temp": temp, "sent_ts": time.time()}), KEY)
+        # "sensor" ikut dienkripsi: M03 memeriksa bahwa identitasnya cocok dengan field di luar
+        payload = encrypt(json.dumps({"sensor": "M02", "temp": temp, "sent_ts": time.time()}), KEY)
         try:
             r = requests.post(
                 M03_URL,

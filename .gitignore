@@ -1,0 +1,10 @@
+# Rahasia: jangan pernah di-commit
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Log pengukuran yang dibuat otomatis oleh M03 (hasil evaluasi final ada di results/evaluation.csv)
+results/transmission.csv

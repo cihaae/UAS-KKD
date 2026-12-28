@@ -32,21 +32,37 @@
   </div>
 
 <script>
+// Semua data dari server disisipkan lewat textContent (teks biasa),
+// sehingga isi apa pun tidak akan pernah dieksekusi sebagai HTML/script.
 function show(id, s) {
+  const el = document.getElementById(id);
   if (!s) return;
-  document.getElementById(id).innerHTML =
-    `Suhu: <b>${s.temp.toFixed(2)}</b> &deg;C | AES-${s.key_bits} | delay ${s.delay_ms} ms | ${s.time}` +
-    `<br>Ciphertext: <code>${s.ciphertext}</code>`;
+  el.replaceChildren();
+
+  const line1 = document.createElement('div');
+  const b = document.createElement('b');
+  b.textContent = Number(s.temp).toFixed(2);
+  line1.append('Suhu: ', b,
+    ` °C | AES-${Number(s.key_bits)} | delay ${Number(s.delay_ms)} ms | ${String(s.time)} | umur data ${Number(s.age_s)} s`);
+
+  const line2 = document.createElement('div');
+  const code = document.createElement('code');
+  code.textContent = String(s.ciphertext);
+  line2.append('Ciphertext: ', code);
+
+  el.append(line1, line2);
 }
+
 async function refresh() {
   try {
     const d = await (await fetch('/api/latest')).json();
     show('m01', d.m01);
     show('m02', d.m02);
     if (d.final) {
-      document.getElementById('tf').textContent = d.final.tf.toFixed(2) + ' °C';
-      document.getElementById('td').textContent = 'Td (T1 - T2): ' + d.final.td;
-      document.getElementById('err').textContent = d.final.error || '';
+      const f = d.final;
+      document.getElementById('tf').textContent = f.tf === null ? '-' : Number(f.tf).toFixed(2) + ' °C';
+      document.getElementById('td').textContent = 'Td (T1 - T2): ' + (f.td === null ? '-' : f.td);
+      document.getElementById('err').textContent = f.error || '';
     }
   } catch (e) {}
 }

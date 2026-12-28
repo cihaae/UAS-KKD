@@ -33,7 +33,8 @@ def read_temperature():
 def send_loop():
     while True:
         temp = read_temperature()
-        payload = encrypt(json.dumps({"temp": temp, "sent_ts": time.time()}), KEY)
+        # "sensor" ikut dienkripsi: M03 memeriksa bahwa identitasnya cocok dengan field di luar
+        payload = encrypt(json.dumps({"sensor": "M01", "temp": temp, "sent_ts": time.time()}), KEY)
         try:
             r = requests.post(
                 M03_URL,

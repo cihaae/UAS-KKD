@@ -35,8 +35,13 @@ def encrypt(plaintext, key: bytes) -> str:
 
 
 def decrypt(token: str, key: bytes) -> str:
-    """Dekripsi string base64 -> str. Error jika key salah atau data diubah."""
-    raw = base64.b64decode(token)
+    """Dekripsi string base64 -> str. Error jika format salah, key salah, atau data diubah."""
+    if not isinstance(token, str):
+        raise ValueError("token harus berupa string")
+    # validate=True: karakter di luar alfabet base64 ditolak (tidak diam-diam dibuang)
+    raw = base64.b64decode(token, validate=True)
+    if len(raw) < NONCE_LEN + TAG_LEN:
+        raise ValueError("token terlalu pendek")
     nonce = raw[:NONCE_LEN]
     tag = raw[NONCE_LEN:NONCE_LEN + TAG_LEN]
     ciphertext = raw[NONCE_LEN + TAG_LEN:]
