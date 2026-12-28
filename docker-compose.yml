@@ -1,0 +1,34 @@
+services:
+  m03:
+    build:
+      context: .
+      dockerfile: m03/Dockerfile
+    container_name: m03
+    env_file: .env
+    ports:
+      - "5000:5000"      # supaya halaman web M03 bisa dibuka dari browser
+    volumes:
+      - ./results:/app/results
+
+  m02:
+    build:
+      context: .
+      dockerfile: m02/Dockerfile
+    container_name: m02
+    env_file: .env
+    depends_on:
+      - m03
+
+  m01:
+    build:
+      context: .
+      dockerfile: m01/Dockerfile
+    container_name: m01
+    env_file: .env
+    stdin_open: true     # supaya M01 bisa menerima ketikan user
+    tty: true
+    depends_on:
+      - m02
+      - m03
+    volumes:
+      - ./results:/app/results

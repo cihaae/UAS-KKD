@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>M03 - Server Suhu</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 30px auto; padding: 0 16px; }
+    .card { border: 1px solid #ccc; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+    .big { font-size: 2.2em; font-weight: bold; }
+    .err { color: #b00020; }
+    code { word-break: break-all; font-size: 0.8em; }
+  </style>
+</head>
+<body>
+  <h1>M03 - Server</h1>
+
+  <div class="card">
+    <h3>Suhu Final (Tf)</h3>
+    <div class="big" id="tf">-</div>
+    <div id="td">Td: -</div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card">
+    <h3>M01 (Sensor 1)</h3>
+    <div id="m01">menunggu data...</div>
+  </div>
+
+  <div class="card">
+    <h3>M02 (Sensor 2)</h3>
+    <div id="m02">menunggu data...</div>
+  </div>
+
+<script>
+function show(id, s) {
+  if (!s) return;
+  document.getElementById(id).innerHTML =
+    `Suhu: <b>${s.temp.toFixed(2)}</b> &deg;C | AES-${s.key_bits} | delay ${s.delay_ms} ms | ${s.time}` +
+    `<br>Ciphertext: <code>${s.ciphertext}</code>`;
+}
+async function refresh() {
+  try {
+    const d = await (await fetch('/api/latest')).json();
+    show('m01', d.m01);
+    show('m02', d.m02);
+    if (d.final) {
+      document.getElementById('tf').textContent = d.final.tf.toFixed(2) + ' °C';
+      document.getElementById('td').textContent = 'Td (T1 - T2): ' + d.final.td;
+      document.getElementById('err').textContent = d.final.error || '';
+    }
+  } catch (e) {}
+}
+setInterval(refresh, 1000);
+refresh();
+</script>
+</body>
+</html>
