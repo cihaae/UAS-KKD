@@ -119,7 +119,7 @@ def receive_sensor():
             "recv_ts": recv_ts,
         }
 
-    log_transmission(sensor, key_bits, len(plain.encode()), delay_ms)
+        log_transmission(sensor, key_bits, len(plain.encode()), delay_ms)
     print(f"[M03] {sensor}: T={temp:.2f} | delay {delay_ms:.2f} ms | "
           f"cipher={token[:24]}...", flush=True)
     return jsonify(status="ok"), 200
